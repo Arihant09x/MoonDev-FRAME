@@ -1,6 +1,6 @@
 # FRAME® API
 
-FRAME turns one music or film/video brief into platform specific release copy and promotional artwork. This repository provides Vercel Node.js functions for a React/Vite frontend. It does not generate music or video and does not persist projects: keep editable project data in IndexedDB and export packages in the browser with JSZip.
+FRAME turns one music or film/video brief into platform specific release copy and promotional artwork. This repository provides a React/Vite frontend, Vercel Node.js functions, and a standalone Node API server for Render. It does not generate music or video and does not persist projects: keep editable project data in IndexedDB and export packages in the browser with JSZip.
 
 ## Requirements and setup
 
@@ -28,13 +28,13 @@ npm run dev:api
 npm run dev:web
 ```
 
-The API listens on port 3000 and the frontend on port 5173. Vite forwards browser `/api/*` requests to the backend, which imports the same `api/` handlers used on deployment. Open `http://localhost:5173`. `npm run build` checks the backend and frontend TypeScript, then produces the optimized client in `dist/client` for deployment alongside the Vercel functions.
+The development API listens on port 3000 and the frontend on port 5173. Vite forwards browser `/api/*` requests to the backend, which imports the same `api/` handlers used on deployment. Open `http://localhost:5173`. `npm run build` checks both TypeScript projects, compiles API handlers to `dist/api`, and produces the optimized frontend in `dist/client`.
 
 ## FRAME creative studio
 
 The React app lives in `app/`. It includes a five-step music and film/video brief, per-platform generation and retries, editable copy, a Konva artwork editor, realistic channel previews, a local Brand Kit, and project history stored in IndexedDB. Artwork blobs stay in IndexedDB; export can download individual images, copy and metadata, or a ZIP release kit. No publishing connection or account sync is implied.
 
-Projects and generated media are browser-local. Use the same browser profile to reopen them. Configure a separate API base URL under **Settings** only when the frontend and API run on different origins; allow that origin with `CORS_ORIGIN` on the backend.
+Projects and generated media are browser-local. Use the same browser profile to reopen them. The frontend API origin comes from `VITE_API_BASE_URL` at build time; the browser's **Settings → API base URL** can override it. Leave it empty for same-origin requests. Allow the frontend origin with `CORS_ORIGIN` on the backend.
 
 Groq handles all text generation through `GROQ_API_KEY` and `GROQ_TEXT_MODEL`; Gemini is no longer called for text. Images use Cloudflare Workers AI first, with Pollinations as fallback. Set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_IMAGE_MODEL` for the primary; set `POLLINATIONS_API_KEY`, `POLLINATIONS_API_BASE_URL`, and `POLLINATIONS_IMAGE_MODEL` for fallback. `IMAGE_MAX_DIMENSION=512` caps provider generation at a 512 px longest side. Returned artwork is JPEG by default, capped at 1536 px on the longest side and 1.5 MB before base64 encoding; the processor lowers JPEG quality and dimensions as needed to meet that byte limit. `IMAGE_MAX_OUTPUT_DIMENSION` adjusts the export dimension cap. Explicit PNG requests remain available, but oversized PNG responses are rejected rather than exceeding the response budget. Cloudflare FLUX.2 Klein 4B uses a fixed four-step generation process. Workers AI image pricing is based on image tiles/neurons, not text prompt token count. Pollinations requests use the same medium dimensions. Keep all keys server-side; never add a `VITE_` prefix.
 
@@ -44,8 +44,6 @@ Groq handles all text generation through `GROQ_API_KEY` and `GROQ_TEXT_MODEL`; G
 | --- | --- | --- |
 | `GROQ_API_KEY` | Server-side Groq text API credential | unset |
 | `GROQ_TEXT_MODEL` | Groq text model | `openai/gpt-oss-20b` |
-| `IMAGE_API_PROVIDER` | Primary image provider | `cloudflare` |
-| `IMAGE_API_FALLBACK` | Image fallback provider | `pollinations` |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account for Workers AI | unset |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Workers AI access | unset |
 | `CLOUDFLARE_IMAGE_MODEL` | Primary image model | `@cf/black-forest-labs/flux-2-klein-4b` |
@@ -54,6 +52,7 @@ Groq handles all text generation through `GROQ_API_KEY` and `GROQ_TEXT_MODEL`; G
 | `POLLINATIONS_IMAGE_MODEL` | Fallback image model | `black-forest-labs/flux.2-klein-4b` |
 | `IMAGE_MAX_DIMENSION` | Longest side requested from image providers | `512` |
 | `IMAGE_MAX_OUTPUT_DIMENSION` | Maximum longest side for returned artwork | `1536` |
+| `VITE_API_BASE_URL` | Public backend origin baked into the frontend build | empty (same origin) |
 | `API_TIMEOUT_MS` | Per-provider-call timeout | `45000` |
 | `MAX_REQUEST_BYTES` | JSON body size ceiling | `4000000` |
 | `RATE_LIMIT_WINDOW_MS` | Per-instance rate-limit window | `60000` |
@@ -148,6 +147,28 @@ npm run build
 
 Tests use mocked Gemini responses and generated in-memory images; they do not make paid provider calls. For a real provider check, configure a key and call the endpoints manually. Deployment has not been performed in this workspace.
 
-Deploy this repository to Vercel when you are ready, configure server variables in project settings, and set `CORS_ORIGIN` to the frontend's exact production origin (add preview origins as needed). Vercel routes `/api/*.ts` as Node.js functions; `vercel.json` sets their maximum duration. `npm run build` checks both TypeScript projects and creates the frontend in `dist/client`; Vercel bundles the source `api/` functions for deployment.
+### Deploy the frontend to Vercel and API to Render
+
+The repository root is `.` for both services.
+
+1. **Create the Render API service first.** Choose **Web Service**, connect this repository, and set:
+   - Runtime: Node
+   - Root Directory: `.`
+   - Install Command: `npm ci --include=dev`
+   - Build Command: `npm run build`
+   - Start Command: `npm run start:api`
+   - Health Check Path: `/api/health`
+2. In Render's environment settings add `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN`. Optionally add `POLLINATIONS_API_KEY`. Set `CORS_ORIGIN` to the exact Vercel production origin, for example `https://your-frame.vercel.app`; add any other allowed origins comma-separated. Render provides `PORT`; the API server binds to it.
+3. **Create the Vercel frontend project** from the same repository:
+   - Root Directory: `.`
+   - Framework Preset: Vite (or Other)
+   - Install Command: `npm ci --include=dev`
+   - Build Command: `npm run build`
+   - Output Directory: `dist/client`
+   - Start Command: leave blank; Vercel serves the static build.
+4. In Vercel's Environment Variables add `VITE_API_BASE_URL` with the Render service origin, such as `https://your-frame-api.onrender.com` (no trailing slash and no `/api`). Set it for Production and Preview as needed, then redeploy Vercel. This URL is public and compiled into frontend JavaScript; never put API keys in a `VITE_` variable.
+5. Open the deployed site, go to **Settings → API base URL**, verify it shows the Render origin, then use **Check status**. The Settings value is stored in that browser and overrides the build-time value.
+
+The frontend build reads root-level `.env` files; for local production-build testing you can place `VITE_API_BASE_URL=https://your-frame-api.onrender.com` in an ignored `.env.local`. In Vercel, prefer its Environment Variables UI. Vercel may also discover the repository's `api/` functions, but the frontend uses Render when `VITE_API_BASE_URL` is set. To use one combined Vercel deployment instead, leave the variable empty; Vercel routes `/api/*.ts` as Node.js functions.
 
 The built-in rate limiter and idempotency cache are in-memory and per function instance; serverless cold starts and horizontal scaling reset/split counts. They are basic guards, not production-wide coordination. No authentication, persistent database, or distributed limiter is configured. Use a shared rate-limit/idempotency store and object storage if deployment traffic or generated asset volume requires them.

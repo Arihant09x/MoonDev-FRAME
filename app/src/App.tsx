@@ -5,7 +5,7 @@ import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
 import { AppShell } from "./components/AppShell";
 import { readSetting } from "./lib/db";
-import { setApiBase } from "./lib/api";
+import { getConfiguredApiBase, setApiBase } from "./lib/api";
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false }, mutations: { retry: false } } });
 const Dashboard = lazy(() => import("./pages/Dashboard").then((module) => ({ default: module.Dashboard })));
@@ -17,7 +17,7 @@ const Workspace = lazy(() => import("./pages/Workspace").then((module) => ({ def
 function LoadingPage() { return <div className="boot-screen"><span className="boot-mark">F</span><div className="boot-line"/></div>; }
 function ApiBaseLoader() {
   const [ready, setReady] = useState(false);
-  useEffect(() => { readSetting("api-base", "").then((value) => { setApiBase(value); setReady(true); }).catch(() => setReady(true)); }, []);
+  useEffect(() => { readSetting("api-base", getConfiguredApiBase()).then((value) => { setApiBase(value); setReady(true); }).catch(() => setReady(true)); }, []);
   if (!ready) return <div className="boot-screen"><span className="boot-mark">F</span><div className="boot-line"/></div>;
   return <BrowserRouter><Suspense fallback={<LoadingPage/>}><Routes><Route element={<AppShell/>}><Route index element={<Dashboard/>}/><Route path="new" element={<NewRelease/>}/><Route path="projects" element={<Projects/>}/><Route path="projects/:id" element={<Workspace/>}/><Route path="brand-kit" element={<BrandKitPage/>}/><Route path="settings" element={<Settings/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Route></Routes></Suspense><Toaster position="bottom-right" theme="dark" richColors closeButton/></BrowserRouter>;
 }
