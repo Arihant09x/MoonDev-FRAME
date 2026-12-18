@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#111111"/>
+  <path d="M0 510h1200M820 0v630" stroke="#2b2926" stroke-width="1"/>
+  <circle cx="990" cy="310" r="218" fill="#191817" stroke="#35312c" stroke-width="2"/>
+  <circle cx="990" cy="310" r="164" fill="none" stroke="#e45b40" stroke-opacity=".65" stroke-width="1"/>
+  <path d="M894 210h192v200H894z" fill="#282522" stroke="#d6a66a" stroke-opacity=".65"/>
+  <path d="M929 365V255h24l37 55 37-55h24v110h-27v-67l-34 48-34-48v67z" fill="#f5f2ec"/>
+  <text x="88" y="112" fill="#e45b40" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="5">FRAME® CREATIVE STUDIO</text>
+  <text x="82" y="276" fill="#f5f2ec" font-family="Arial,sans-serif" font-size="66" font-weight="700">ONE IDEA.</text>
+  <text x="82" y="358" fill="#f5f2ec" font-family="Arial,sans-serif" font-size="66" font-weight="700">EVERY PLATFORM.</text>
+  <text x="88" y="420" fill="#a7a39d" font-family="Arial,sans-serif" font-size="24">AI-powered release copy, artwork and export kits.</text>
+  <text x="88" y="555" fill="#d6a66a" font-family="Arial,sans-serif" font-size="16" letter-spacing="4">READY TO PUBLISH</text>
+</svg>

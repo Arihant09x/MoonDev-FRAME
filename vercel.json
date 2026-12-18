@@ -1,0 +1,5 @@
+{
+  "outputDirectory": "dist/client",
+  "functions": { "api/**/*.ts": { "maxDuration": 180 } },
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

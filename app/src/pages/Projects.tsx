@@ -1,0 +1,18 @@
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, AudioLines, Clapperboard, FolderOpen, Plus, Search, Trash2 } from "lucide-react";
+import { deleteProject, listProjects } from "../lib/db";
+import { Button, EmptyState, PageHeading, StatusPill } from "../components/UI";
+import { platformPresets } from "../../../src/platforms.js";
+import { PlatformLogo } from "../components/PlatformLogo";
+
+export function Projects() {
+  const [search, setSearch] = useState(""); const navigate = useNavigate(); const client = useQueryClient(); const query = useQuery({ queryKey: ["projects"], queryFn: listProjects });
+  const remove = useMutation({ mutationFn: deleteProject, onSuccess: () => client.invalidateQueries({ queryKey: ["projects"] }) });
+  const projects = useMemo(() => (query.data || []).filter((p) => `${p.projectName} ${p.creatorName} ${p.genre}`.toLowerCase().includes(search.toLowerCase())), [query.data, search]);
+  return <div className="projects-page"><PageHeading eyebrow="YOUR LOCAL ARCHIVE" title="Projects" description="Every release idea, saved on this device." actions={<Button onClick={() => navigate("/new")}><Plus size={16}/> New release</Button>}/>
+    <div className="projects-toolbar"><div className="search-field"><Search size={16}/><input placeholder="Find a release…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search projects"/></div><div className="project-count">{projects.length} {projects.length === 1 ? "PROJECT" : "PROJECTS"}</div></div>
+    {query.isLoading ? <div className="project-skeleton-grid">{[0,1,2].map((n) => <div className="skeleton-card" key={n}/>)}</div> : !projects.length ? <EmptyState icon={<FolderOpen/>} title={search ? "No matches in the archive." : "A clear desk. For now."} description={search ? "Try a different project or creator name." : "Your saved projects will live here. Start with one idea and build it into a release."} action={!search && <Button onClick={() => navigate("/new")}><Plus size={15}/> Create your first release</Button>}/> : <div className="project-grid">{projects.map((project, index) => { const asset = project.generatedAssets.find((a) => a.imageUrl && a.status === "completed"); return <article className="project-tile" key={project.id}><button className={`project-tile-cover release-cover-${index % 3}`} onClick={() => navigate(`/projects/${project.id}`)}>{asset ? <img src={asset.imageUrl} alt={`${project.projectName} artwork`}/> : <div className="release-cover-placeholder">{project.releaseType === "music" ? <AudioLines/> : <Clapperboard/>}<span>{project.releaseType === "music" ? "MUSIC RELEASE" : "FILM / VIDEO"}</span></div>}<span className="tile-open"><ArrowRight size={16}/></span></button><div className="project-tile-info"><div className="tile-meta"><span>{project.releaseType === "music" ? "MUSIC" : "FILM / VIDEO"}</span><StatusPill status={project.status}/></div><div className="tile-title-row"><div><h2>{project.projectName}</h2><p>{project.creatorName || "Creator not set"} · Updated {new Date(project.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</p></div><button className="icon-button delete-project" title="Delete project" aria-label={`Delete ${project.projectName}`} onClick={() => { if (window.confirm(`Delete “${project.projectName}” and its saved artwork?`)) remove.mutate(project.id); }}><Trash2 size={15}/></button></div><div className="tile-platforms">{project.selectedPlatforms.map((id) => <span key={id}><PlatformLogo platform={id}/>{platformPresets[id].displayName}</span>)}</div></div></article>; })}</div>}
+  </div>;
+}
