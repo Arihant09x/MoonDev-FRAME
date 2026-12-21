@@ -27,4 +27,17 @@ describe("Groq text model defaults", () => {
       response_format: { type: "json_object" }
     });
   });
+
+  it("includes Groq's failed generation detail for local fallback diagnostics", async () => {
+    process.env.GROQ_API_KEY = "test-groq-key";
+    const request = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      error: { message: "Failed to generate JSON.", failed_generation: "malformed output" }
+    }), { status: 400, headers: { "Content-Type": "application/json" } }));
+    vi.stubGlobal("fetch", request);
+
+    await expect(generateGroqText("Return JSON")).rejects.toMatchObject({
+      status: 400,
+      message: "Failed to generate JSON. failed_generation: malformed output"
+    });
+  });
 });

@@ -3,7 +3,6 @@ import { platformPresets, platformIds } from "../src/platforms.js";
 import { briefSchema, copyOutputSchema, platformCopySchemas } from "../src/schemas.js";
 import { imageMetadata, readImageDimensions, validateReference } from "../src/imageProcessingService.js";
 import { copyPrompt } from "../src/promptBuilder.js";
-import { generateCopy } from "../src/geminiTextService.js";
 
 const brief = { projectName: "Night Drive", releaseType: "music", description: "A reflective synth track about driving home after a long night.", selectedPlatforms: ["youtube", "spotify"] };
 describe("release validation and presets", () => {
@@ -36,11 +35,5 @@ describe("release validation and presets", () => {
     const prompt = copyPrompt(parsed);
     expect(prompt).toContain("youtube"); expect(prompt).toContain("spotify");
     expect(prompt).not.toContain("tiktok");
-  });
-  it("reports missing Gemini credentials before making provider calls", async () => {
-    const old = process.env.GEMINI_API_KEY;
-    delete process.env.GEMINI_API_KEY;
-    try { await expect(generateCopy(briefSchema.parse(brief))).rejects.toMatchObject({ name: "MissingApiKeyError" }); }
-    finally { if (old !== undefined) process.env.GEMINI_API_KEY = old; }
   });
 });

@@ -46,7 +46,7 @@ describe("Vercel HTTP handlers", () => {
   it("serves health, CORS preflight and rejects other methods", async () => {
     const healthRes = response(); health(request("GET"), healthRes.res);
     expect(healthRes.result.statusCode).toBe(200);
-    expect(healthRes.result.body).toMatchObject({ success: true, data: { status: "ok", providers: { imageProvider: "cloudflare", imageFallback: "pollinations", imageMaxDimension: 512, imageMaxOutputDimension: 1536, imageMaxOutputBytes: 1_500_000 } } });
+    expect(healthRes.result.body).toMatchObject({ success: true, data: { status: "ok", providers: { textProvider: "gemini", textModel: "gemini-3.5-flash-lite", fallbackTextModel: "openai/gpt-oss-20b", imageProvider: "cloudflare", imageFallback: "pollinations", imageMaxDimension: 512, imageMaxOutputDimension: 1536, imageMaxOutputBytes: 1_500_000 } } });
     const optionsRes = response(); copy(request("OPTIONS"), optionsRes.res);
     expect(optionsRes.result.statusCode).toBe(204);
     expect(optionsRes.result.headers["Access-Control-Allow-Methods"]).toContain("POST");
@@ -106,7 +106,7 @@ describe("Vercel HTTP handlers", () => {
     vi.mocked(generateCopy).mockRejectedValueOnce(Object.assign(new Error("Quota exceeded for free tier; limit: 0"), { status: 429 }));
     const res = response(); await copy(request("POST", brief), res.res);
     expect(res.result.statusCode).toBe(429);
-    expect(res.result.body).toMatchObject({ success: false, error: { code: "QUOTA_EXCEEDED", message: "The configured AI provider has no available quota. Check its billing and rate limits." } });
+    expect(res.result.body).toMatchObject({ success: false, error: { code: "QUOTA_EXCEEDED", message: "The configured AI provider has no available quota or balance. Check its billing and limits." } });
   });
 
   it("returns a configuration error when the key is absent", async () => {

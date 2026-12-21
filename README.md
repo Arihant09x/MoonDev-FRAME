@@ -5,14 +5,14 @@ FRAME turns one music or film/video brief into platform specific release copy an
 ## Requirements and setup
 
 - Node.js 20 or newer.
-- A Groq API key for text generation, a Cloudflare account ID/token for primary image generation, and an optional Pollinations secret key for image fallback.
+- A Gemini API key for primary text generation, a Groq API key for text fallback, a Cloudflare account ID/token for primary image generation, and an optional Pollinations secret key for image fallback.
 
 ```powershell
 npm install
 Copy-Item .env.example .env
 ```
 
-Set `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` in `.env`; add `POLLINATIONS_API_KEY` to enable image fallback, then start the app:
+Set `GEMINI_API_KEY`, `GROQ_API_KEY` (text fallback), `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` in `.env`; add `POLLINATIONS_API_KEY` to enable image fallback, then start the app:
 
 ```powershell
 npm run dev
@@ -36,14 +36,16 @@ The React app lives in `app/`. It includes a five-step music and film/video brie
 
 Projects and generated media are browser-local. Use the same browser profile to reopen them. The frontend API origin comes from `VITE_API_BASE_URL` at build time; the browser's **Settings → API base URL** can override it. Leave it empty for same-origin requests. Allow the frontend origin with `CORS_ORIGIN` on the backend.
 
-Groq handles all text generation through `GROQ_API_KEY` and `GROQ_TEXT_MODEL`; Gemini is no longer called for text. Images use Cloudflare Workers AI first, with Pollinations as fallback. Set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_IMAGE_MODEL` for the primary; set `POLLINATIONS_API_KEY`, `POLLINATIONS_API_BASE_URL`, and `POLLINATIONS_IMAGE_MODEL` for fallback. `IMAGE_MAX_DIMENSION=512` caps provider generation at a 512 px longest side. Returned artwork is JPEG by default, capped at 1536 px on the longest side and 1.5 MB before base64 encoding; the processor lowers JPEG quality and dimensions as needed to meet that byte limit. `IMAGE_MAX_OUTPUT_DIMENSION` adjusts the export dimension cap. Explicit PNG requests remain available, but oversized PNG responses are rejected rather than exceeding the response budget. Cloudflare FLUX.2 Klein 4B uses a fixed four-step generation process. Workers AI image pricing is based on image tiles/neurons, not text prompt token count. Pollinations requests use the same medium dimensions. Keep all keys server-side; never add a `VITE_` prefix.
+Gemini handles text generation first through `GEMINI_API_KEY` and `GEMINI_TEXT_MODEL`. If Gemini is unavailable or repeatedly returns invalid structured output, the same request is retried through Groq using `GROQ_API_KEY` and `GROQ_TEXT_MODEL`. Configure both keys to enable automatic text fallback. Images use Cloudflare Workers AI first, with Pollinations as fallback. Set `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_IMAGE_MODEL` for the primary; set `POLLINATIONS_API_KEY`, `POLLINATIONS_API_BASE_URL`, and `POLLINATIONS_IMAGE_MODEL` for fallback. `IMAGE_MAX_DIMENSION=512` caps provider generation at a 512 px longest side. Returned artwork is JPEG by default, capped at 1536 px on the longest side and 1.5 MB before base64 encoding; the processor lowers JPEG quality and dimensions as needed to meet that byte limit. `IMAGE_MAX_OUTPUT_DIMENSION` adjusts the export dimension cap. Explicit PNG requests remain available, but oversized PNG responses are rejected rather than exceeding the response budget. Cloudflare FLUX.2 Klein 4B uses a fixed four-step generation process. Workers AI image pricing is based on image tiles/neurons, not text prompt token count. Pollinations requests use the same medium dimensions. Keep all keys server-side; never add a `VITE_` prefix.
 
 ## Environment
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
-| `GROQ_API_KEY` | Server-side Groq text API credential | unset |
-| `GROQ_TEXT_MODEL` | Groq text model | `openai/gpt-oss-20b` |
+| `GEMINI_API_KEY` | Server-side Gemini text API credential | unset |
+| `GEMINI_TEXT_MODEL` | Primary Gemini text model | `gemini-3.5-flash-lite` |
+| `GROQ_API_KEY` | Server-side Groq text fallback credential | unset |
+| `GROQ_TEXT_MODEL` | Groq fallback text model | `openai/gpt-oss-20b` |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account for Workers AI | unset |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare API token with Workers AI access | unset |
 | `CLOUDFLARE_IMAGE_MODEL` | Primary image model | `@cf/black-forest-labs/flux-2-klein-4b` |
